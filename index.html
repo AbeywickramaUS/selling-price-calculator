@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Price Calc" />
+  <title>Selling Price Calculator (LKR)</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="./icon.svg" alt="" class="brand-icon" />
+          <div>
+            <h1>Price Calculator</h1>
+            <p class="subtitle">All prices in <strong>LKR</strong></p>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Main navigation">
+          <button type="button" class="nav-tab active" data-view="calculator" id="tabCalculator">
+            Calculator
+          </button>
+          <button type="button" class="nav-tab" data-view="history" id="tabHistory">
+            Saved <span class="badge" id="savedCount">0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="installBtn" hidden title="Install app">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span class="btn-label">Install</span>
+          </button>
+          <button type="button" class="icon-btn" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Calculator View -->
+      <section id="calculatorView" class="view active">
+        <div class="calc-grid">
+          <!-- Left column: Inputs -->
+          <div class="inputs-column">
+            <!-- Item Details -->
+            <div class="card">
+              <div class="card-header">
+                <h2>Item Details</h2>
+                <button type="button" class="text-btn danger-text" id="resetBtn">Reset</button>
+              </div>
+              <div class="form-grid">
+                <div class="field span-2">
+                  <label for="itemName">Item Name</label>
+                  <input type="text" id="itemName" placeholder="e.g. Cotton T-Shirt, Soap Pack, Shoes" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="category">Category <span class="optional">(optional)</span></label>
+                  <input type="text" id="category" placeholder="e.g. Clothing, Grocery" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="quantity">Quantity / Units</label>
+                  <div class="qty-control">
+                    <button type="button" class="qty-btn" id="qtyMinus" aria-label="Decrease quantity">−</button>
+                    <input type="number" id="quantity" min="1" step="1" value="1" inputmode="numeric" />
+                    <button type="button" class="qty-btn" id="qtyPlus" aria-label="Increase quantity">+</button>
+                  </div>
+                </div>
+              </div>
+              <p class="helper-text" id="qtyHint" hidden>
+                Shared expenses marked <strong>Total</strong> will be split across <strong id="qtyHintNum">1</strong> units.
+              </p>
+            </div>
+
+            <!-- Core Costs -->
+            <div class="card">
+              <div class="card-header">
+                <h2>Core Costs</h2>
+                <span class="pill-note">Per Unit &amp; Shared</span>
+              </div>
+
+              <div class="cost-list">
+                <div class="field">
+                  <label for="itemCost">Cost of Item <span class="label-note">(per unit)</span></label>
+                  <div class="money-input">
+                    <span class="currency-prefix">LKR</span>
+                    <input type="number" id="itemCost" min="0" step="any" placeholder="0.00" inputmode="decimal" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="packageCost">Package Cost <span class="label-note">(box, bag, label)</span></label>
+                  <div class="money-row">
+                    <div class="money-input">
+                      <span class="currency-prefix">LKR</span>
+                      <input type="number" id="packageCost" min="0" step="any" placeholder="0.00" inputmode="decimal" />
+                    </div>
+                    <div class="scope-toggle" data-target="packageScope" role="group" aria-label="Package cost scope">
+                      <button type="button" class="scope-btn active" data-value="unit">Unit</button>
+                      <button type="button" class="scope-btn" data-value="batch">Total</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="deliveryCost">Delivery Charges <span class="label-note">(courier / shipping)</span></label>
+                  <div class="money-row">
+                    <div class="money-input">
+                      <span class="currency-prefix">LKR</span>
+                      <input type="number" id="deliveryCost" min="0" step="any" placeholder="0.00" inputmode="decimal" />
+                    </div>
+                    <div class="scope-toggle" data-target="deliveryScope" role="group" aria-label="Delivery charge scope">
+                      <button type="button" class="scope-btn active" data-value="batch">Total</button>
+                      <button type="button" class="scope-btn" data-value="unit">Unit</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Other Expenses -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Other Expenses</h2>
+                  <p class="card-sub">Transport, loading, fuel, commission, storage, etc.</p>
+                </div>
+                <button type="button" class="btn btn-soft" id="addExpenseBtn">+ Add Expense</button>
+              </div>
+
+              <div id="expensesList" class="expenses-list"></div>
+
+              <div class="quick-adds">
+                <span class="quick-label">Quick add:</span>
+                <button type="button" class="chip" data-preset="Transport">+ Transport</button>
+                <button type="button" class="chip" data-preset="Fuel">+ Fuel</button>
+                <button type="button" class="chip" data-preset="Loading / Handling">+ Loading</button>
+                <button type="button" class="chip" data-preset="Marketing / Ads">+ Ads</button>
+                <button type="button" class="chip" data-preset="Platform Fee">+ Fee</button>
+                <button type="button" class="chip" data-preset="Storage">+ Storage</button>
+              </div>
+            </div>
+
+            <!-- Profit, Tax & Rounding -->
+            <div class="card">
+              <div class="card-header">
+                <h2>Profit &amp; Pricing Rules</h2>
+              </div>
+
+              <div class="mode-tabs" role="tablist" aria-label="Profit calculation method">
+                <button type="button" class="mode-tab active" data-mode="markup" role="tab" aria-selected="true">
+                  Markup %
+                </button>
+                <button type="button" class="mode-tab" data-mode="margin" role="tab" aria-selected="false">
+                  Margin %
+                </button>
+                <button type="button" class="mode-tab" data-mode="fixed" role="tab" aria-selected="false">
+                  Fixed LKR
+                </button>
+              </div>
+
+              <div class="field profit-input-wrap">
+                <label for="profitValue" id="profitLabel">Profit Markup (% on total cost)</label>
+                <div class="money-input" id="profitMoneyWrap">
+                  <span class="currency-prefix" id="profitPrefix" hidden>LKR</span>
+                  <input type="number" id="profitValue" min="0" step="any" value="25" inputmode="decimal" />
+                  <span class="currency-suffix" id="profitSuffix">%</span>
+                </div>
+                <p class="helper-text" id="profitHint">
+                  Adds a percentage on top of your total cost per unit.
+                </p>
+                <p class="error-text" id="profitWarning" hidden></p>
+              </div>
+
+              <div class="preset-row" id="profitPresets">
+                <button type="button" class="chip" data-profit="10">10%</button>
+                <button type="button" class="chip" data-profit="15">15%</button>
+                <button type="button" class="chip" data-profit="20">20%</button>
+                <button type="button" class="chip" data-profit="25">25%</button>
+                <button type="button" class="chip" data-profit="30">30%</button>
+                <button type="button" class="chip" data-profit="40">40%</button>
+                <button type="button" class="chip" data-profit="50">50%</button>
+              </div>
+
+              <details class="advanced-options">
+                <summary>Tax, Discount &amp; Rounding <span class="optional">(optional)</span></summary>
+                <div class="form-grid advanced-grid">
+                  <div class="field">
+                    <label for="taxPct">Tax / VAT (%)</label>
+                    <div class="money-input">
+                      <input type="number" id="taxPct" min="0" max="100" step="any" placeholder="0" inputmode="decimal" />
+                      <span class="currency-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="discountPct">Discount Offered (%)</label>
+                    <div class="money-input">
+                      <input type="number" id="discountPct" min="0" max="99.9" step="any" placeholder="0" inputmode="decimal" />
+                      <span class="currency-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="field span-2">
+                    <label for="roundingRule">Round Final Selling Price</label>
+                    <select id="roundingRule">
+                      <option value="exact">Exact (2 decimal places)</option>
+                      <option value="nearest-1">Nearest 1 LKR</option>
+                      <option value="nearest-5">Nearest 5 LKR</option>
+                      <option value="nearest-10">Nearest 10 LKR</option>
+                      <option value="nearest-50">Nearest 50 LKR</option>
+                      <option value="nearest-100">Nearest 100 LKR</option>
+                      <option value="ceil-10">Round up to next 10 LKR</option>
+                      <option value="ceil-50">Round up to next 50 LKR</option>
+                      <option value="ceil-100">Round up to next 100 LKR</option>
+                    </select>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- Right column: Live Summary -->
+          <aside class="summary-column">
+            <div class="summary-card">
+              <div class="hero-price">
+                <div class="hero-top">
+                  <span class="hero-label">Final Selling Price (per unit)</span>
+                  <span class="item-tag" id="summaryItemLabel">Untitled Item</span>
+                </div>
+                <div class="hero-value" id="finalSellingPrice">LKR 0.00</div>
+                <div class="hero-sub" id="heroSubRow">
+                  <span>Profit: <strong id="heroProfit">LKR 0.00</strong></span>
+                  <span class="dot">•</span>
+                  <span>Margin: <strong id="heroMargin">0.0%</strong></span>
+                </div>
+              </div>
+
+              <!-- Stacked Breakdown Bar -->
+              <div class="breakdown-bar-wrap" aria-label="Cost and profit breakdown">
+                <div class="breakdown-bar" id="breakdownBar">
+                  <div class="bar-seg seg-item" id="segItem"></div>
+                  <div class="bar-seg seg-pack" id="segPack"></div>
+                  <div class="bar-seg seg-deliv" id="segDeliv"></div>
+                  <div class="bar-seg seg-other" id="segOther"></div>
+                  <div class="bar-seg seg-tax" id="segTax"></div>
+                  <div class="bar-seg seg-profit" id="segProfit"></div>
+                </div>
+              </div>
+
+              <!-- Detailed Breakdown -->
+              <div class="breakdown-table">
+                <div class="b-row">
+                  <span class="b-label"><span class="swatch seg-item"></span>Item cost</span>
+                  <span class="b-val" id="outItemCost">LKR 0.00</span>
+                </div>
+                <div class="b-row">
+                  <span class="b-label"><span class="swatch seg-pack"></span>Package cost</span>
+                  <span class="b-val" id="outPackageCost">LKR 0.00</span>
+                </div>
+                <div class="b-row">
+                  <span class="b-label"><span class="swatch seg-deliv"></span>Delivery charges</span>
+                  <span class="b-val" id="outDeliveryCost">LKR 0.00</span>
+                </div>
+                <div class="b-row">
+                  <span class="b-label"><span class="swatch seg-other"></span>Other expenses</span>
+                  <span class="b-val" id="outOtherCost">LKR 0.00</span>
+                </div>
+                <div class="b-divider"></div>
+                <div class="b-row b-strong">
+                  <span class="b-label">Total cost per unit</span>
+                  <span class="b-val" id="outTotalCost">LKR 0.00</span>
+                </div>
+                <div class="b-row">
+                  <span class="b-label"><span class="swatch seg-profit"></span>Profit per unit</span>
+                  <span class="b-val" id="outProfit">LKR 0.00</span>
+                </div>
+                <div class="b-row" id="rowTax" hidden>
+                  <span class="b-label"><span class="swatch seg-tax"></span>Tax / VAT</span>
+                  <span class="b-val" id="outTax">LKR 0.00</span>
+                </div>
+                <div class="b-row" id="rowDiscount" hidden>
+                  <span class="b-label">Discount offered</span>
+                  <span class="b-val negative" id="outDiscount">- LKR 0.00</span>
+                </div>
+                <div class="b-row b-highlight" id="rowAfterDiscount" hidden>
+                  <span class="b-label">Price after discount</span>
+                  <span class="b-val" id="outAfterDiscount">LKR 0.00</span>
+                </div>
+              </div>
+
+              <!-- Key Metrics -->
+              <div class="metrics-grid">
+                <div class="metric-box">
+                  <span class="metric-label">Actual Markup</span>
+                  <span class="metric-value" id="outMarkupPct">0.0%</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Actual Margin</span>
+                  <span class="metric-value" id="outMarginPct">0.0%</span>
+                </div>
+                <div class="metric-box" id="metricBatchCostWrap" hidden>
+                  <span class="metric-label">Total Batch Cost</span>
+                  <span class="metric-value" id="outBatchCost">LKR 0.00</span>
+                </div>
+                <div class="metric-box" id="metricBatchRevenueWrap" hidden>
+                  <span class="metric-label">Total Batch Revenue</span>
+                  <span class="metric-value" id="outBatchRevenue">LKR 0.00</span>
+                </div>
+                <div class="metric-box span-2" id="metricBatchProfitWrap" hidden>
+                  <span class="metric-label">Total Profit (<span id="outBatchQty">1</span> units)</span>
+                  <span class="metric-value accent" id="outBatchProfit">LKR 0.00</span>
+                </div>
+              </div>
+
+              <div class="warning-banner" id="lossWarning" hidden>
+                Selling price is below your total cost. You will lose <strong id="lossAmount">LKR 0.00</strong> per unit.
+              </div>
+
+              <div class="action-buttons">
+                <button type="button" class="btn btn-primary" id="saveBtn">
+                  Save Calculation
+                </button>
+                <div class="action-row">
+                  <button type="button" class="btn btn-secondary" id="copyBtn">
+                    Copy Summary
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="shareBtn">
+                    Share
+                  </button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Saved History View -->
+      <section id="historyView" class="view" hidden>
+        <div class="history-header">
+          <div>
+            <h2>Saved Calculations</h2>
+            <p class="card-sub">Stored privately on this device. All prices in LKR.</p>
+          </div>
+          <div class="history-actions">
+            <button type="button" class="btn btn-secondary" id="exportCsvBtn">Export CSV</button>
+            <button type="button" class="btn btn-danger-outline" id="clearHistoryBtn">Clear All</button>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <input type="search" id="searchHistory" placeholder="Search by item name or category..." />
+        </div>
+
+        <div id="historyList" class="history-grid"></div>
+        <div id="historyEmpty" class="empty-state">
+          <div class="empty-icon">🧾</div>
+          <h3>No saved calculations yet</h3>
+          <p>Calculate an item's selling price and tap <strong>Save Calculation</strong> to keep it here for quick reference.</p>
+          <button type="button" class="btn btn-primary" id="goToCalcBtn">Start Calculating</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky mobile bottom bar showing final LKR price -->
+    <div class="mobile-sticky-bar" id="mobileStickyBar">
+      <div>
+        <span class="sticky-label">Final Selling Price</span>
+        <span class="sticky-price" id="mobileFinalPrice">LKR 0.00</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="mobileSaveBtn">Save</button>
+    </div>
+
+    <!-- Bottom navigation on mobile -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button type="button" class="bottom-nav-btn active" data-view="calculator">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <line x1="8" y1="6" x2="16" y2="6" />
+          <line x1="8" y1="10" x2="10" y2="10" />
+          <line x1="14" y1="10" x2="16" y2="10" />
+          <line x1="8" y1="14" x2="10" y2="14" />
+          <line x1="14" y1="14" x2="16" y2="14" />
+          <line x1="8" y1="18" x2="16" y2="18" />
+        </svg>
+        <span>Calculator</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="history">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>Saved (<span id="mobileSavedCount">0</span>)</span>
+      </button>
+    </nav>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
