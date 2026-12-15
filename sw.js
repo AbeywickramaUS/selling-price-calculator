@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lkr-price-calc-v2';
+const CACHE_NAME = 'lkr-price-calc-v3';
 const ASSETS = [
   './',
   './index.html',

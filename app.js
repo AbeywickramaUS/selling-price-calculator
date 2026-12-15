@@ -581,7 +581,13 @@
     els.profitWarning.textContent = res.marginError;
 
     els.summaryItemLabel.textContent = state.itemName.trim() || 'Untitled Item';
-    els.finalSellingPrice.textContent = formatLKR(res.finalSellingPrice);
+    const nextFinalText = formatLKR(res.finalSellingPrice);
+    if (els.finalSellingPrice.textContent !== nextFinalText) {
+      els.finalSellingPrice.textContent = nextFinalText;
+      els.finalSellingPrice.classList.remove('pop');
+      void els.finalSellingPrice.offsetWidth;
+      els.finalSellingPrice.classList.add('pop');
+    }
     els.mobileFinalPrice.textContent = formatLKR(
       res.discountPct > 0 ? res.priceAfterDiscount : res.finalSellingPrice
     );
@@ -675,7 +681,34 @@
     return lines.filter(Boolean).join('\n');
   }
 
-  function saveCurrentCalculation() {
+  function spawnSparkles(targetEl) {
+    if (!targetEl || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      return;
+    }
+    const rect = targetEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const glyphs = ['✨', '💖', '🌸', '✦', '⭐'];
+    const colors = ['#ec4899', '#a855f7', '#fb923c', '#f472b6', '#34d399'];
+
+    for (let i = 0; i < 12; i++) {
+      const el = document.createElement('span');
+      el.className = 'sparkle-particle';
+      el.textContent = glyphs[i % glyphs.length];
+      el.style.color = colors[i % colors.length];
+      el.style.left = `${cx}px`;
+      el.style.top = `${cy}px`;
+      const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
+      const dist = 42 + Math.random() * 58;
+      el.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+      el.style.setProperty('--dy', `${Math.sin(angle) * dist - 22}px`);
+      el.style.setProperty('--rot', `${(Math.random() - 0.5) * 160}deg`);
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 820);
+    }
+  }
+
+  function saveCurrentCalculation(evt) {
     const res = calculatePricing(state);
     if (res.marginError) {
       showToast(res.marginError);
@@ -705,7 +738,8 @@
     history.unshift(entry);
     saveHistory();
     renderHistory();
-    showToast(`Saved "${entry.summary.itemName}" (${formatLKR(entry.summary.finalSellingPrice)})`);
+    spawnSparkles(evt && evt.currentTarget ? evt.currentTarget : els.saveBtn);
+    showToast(`Saved "${entry.summary.itemName}" (${formatLKR(entry.summary.finalSellingPrice)}) ✨`);
   }
 
   function updateSavedCounts() {
