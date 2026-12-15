@@ -285,6 +285,36 @@ button {
   font-size: 0.78rem;
   color: var(--text-muted);
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.offline-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #0f766e;
+  background: #d1fae5;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  animation: rowPopIn 0.28s ease both;
+}
+
+.offline-pill.is-offline {
+  color: #9a3412;
+  background: #ffedd5;
+}
+
+[data-theme="dark"] .offline-pill {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+}
+
+[data-theme="dark"] .offline-pill.is-offline {
+  color: #fdba74;
+  background: rgba(251, 146, 60, 0.2);
 }
 
 .nav-tabs {

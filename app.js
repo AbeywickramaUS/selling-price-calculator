@@ -319,6 +319,7 @@
     mobileStickyBar: $('mobileStickyBar'),
     themeToggle: $('themeToggle'),
     installBtn: $('installBtn'),
+    offlinePill: $('offlinePill'),
     toast: $('toast')
   };
 
@@ -1137,11 +1138,41 @@
     });
   }
 
+  function updateOfflineBadge(swReady) {
+    if (!els.offlinePill) return;
+    if (!navigator.onLine) {
+      els.offlinePill.hidden = false;
+      els.offlinePill.textContent = '● Offline Mode';
+      els.offlinePill.classList.add('is-offline');
+    } else if (swReady || (navigator.serviceWorker && navigator.serviceWorker.controller)) {
+      els.offlinePill.hidden = false;
+      els.offlinePill.textContent = '● Offline Ready';
+      els.offlinePill.classList.remove('is-offline');
+    }
+  }
+
   function registerServiceWorker() {
+    window.addEventListener('online', () => updateOfflineBadge(true));
+    window.addEventListener('offline', () => {
+      updateOfflineBadge(true);
+      showToast('Offline mode active — calculator still works!');
+    });
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          updateOfflineBadge(true);
+          if (reg.installing) {
+            reg.installing.addEventListener('statechange', () => {
+              if (reg.active) updateOfflineBadge(true);
+            });
+          }
+        }).catch(() => {
+          updateOfflineBadge(false);
+        });
       });
+    } else {
+      updateOfflineBadge(false);
     }
   }
 
