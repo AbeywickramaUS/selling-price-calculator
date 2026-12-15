@@ -107,10 +107,14 @@
 
               <div class="cost-list">
                 <div class="field">
-                  <label for="itemCost">Cost of Item <span class="label-note">(per unit)</span></label>
-                  <div class="money-input">
-                    <span class="currency-prefix">LKR</span>
-                    <input type="number" id="itemCost" min="0" step="any" placeholder="0.00" inputmode="decimal" />
+                  <div class="field-header-row">
+                    <label>Cost of Item <span class="label-note">(add separate items if needed)</span></label>
+                    <button type="button" class="btn btn-soft" id="addCostItemBtn">+ Add Item</button>
+                  </div>
+                  <div id="costItemsList" class="expenses-list"></div>
+                  <div class="subtotal-inline" id="costItemsTotalRow" hidden>
+                    <span>Total item cost (per unit)</span>
+                    <strong id="costItemsSubtotal">LKR 0.00</strong>
                   </div>
                 </div>
 

@@ -295,6 +295,30 @@ button {
   gap: 12px;
 }
 
+.field-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.subtotal-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.subtotal-inline strong {
+  font-weight: 800;
+}
+
 .field {
   display: flex;
   flex-direction: column;

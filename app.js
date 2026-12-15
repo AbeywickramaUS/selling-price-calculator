@@ -40,12 +40,28 @@
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   }
 
+  function normalizeCostItems(obj) {
+    if (Array.isArray(obj.costItems) && obj.costItems.length > 0) {
+      return obj.costItems.map((item, idx) => ({
+        id: item.id || uid(),
+        name: typeof item.name === 'string' ? item.name : `Item ${idx + 1}`,
+        amount: item.amount ?? '',
+        scope: item.scope === 'batch' ? 'batch' : 'unit'
+      }));
+    }
+    return [
+      { id: uid(), name: 'Item 1', amount: obj.itemCost ?? '', scope: 'unit' }
+    ];
+  }
+
   function defaultState() {
     return {
       itemName: '',
       category: '',
       quantity: 1,
-      itemCost: '',
+      costItems: [
+        { id: uid(), name: 'Item 1', amount: '', scope: 'unit' }
+      ],
       packageCost: '',
       packageScope: 'unit',
       deliveryCost: '',
@@ -69,6 +85,7 @@
       return {
         ...defaultState(),
         ...parsed,
+        costItems: normalizeCostItems(parsed),
         expenses: Array.isArray(parsed.expenses)
           ? parsed.expenses.map((e) => ({
               id: e.id || uid(),
@@ -112,7 +129,23 @@
   // Pure calculation engine
   function calculatePricing(s) {
     const qty = Math.max(1, Math.floor(toNum(s.quantity)) || 1);
-    const unitItemCost = toNum(s.itemCost);
+    const rawCostItems = Array.isArray(s.costItems) && s.costItems.length > 0
+      ? s.costItems
+      : [{ id: 'legacy', name: 'Item 1', amount: s.itemCost ?? 0, scope: 'unit' }];
+
+    const costItemDetails = rawCostItems.map((item, idx) => {
+      const raw = toNum(item.amount);
+      const unitAmount = item.scope === 'batch' ? raw / qty : raw;
+      return {
+        id: item.id,
+        name: (item.name || '').trim() || `Item ${idx + 1}`,
+        rawAmount: raw,
+        scope: item.scope === 'batch' ? 'batch' : 'unit',
+        unitAmount
+      };
+    });
+
+    const unitItemCost = costItemDetails.reduce((sum, item) => sum + item.unitAmount, 0);
     const rawPack = toNum(s.packageCost);
     const unitPackageCost = s.packageScope === 'batch' ? rawPack / qty : rawPack;
 
@@ -178,6 +211,7 @@
     return {
       qty,
       unitItemCost,
+      costItemDetails,
       unitPackageCost,
       unitDeliveryCost,
       unitOtherCost,
@@ -215,7 +249,10 @@
     qtyPlus: $('qtyPlus'),
     qtyHint: $('qtyHint'),
     qtyHintNum: $('qtyHintNum'),
-    itemCost: $('itemCost'),
+    costItemsList: $('costItemsList'),
+    addCostItemBtn: $('addCostItemBtn'),
+    costItemsTotalRow: $('costItemsTotalRow'),
+    costItemsSubtotal: $('costItemsSubtotal'),
     packageCost: $('packageCost'),
     deliveryCost: $('deliveryCost'),
     expensesList: $('expensesList'),
@@ -433,11 +470,86 @@
     });
   }
 
+  function renderCostItems() {
+    els.costItemsList.innerHTML = '';
+    const canRemove = state.costItems.length > 1;
+    state.costItems.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'expense-row';
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.placeholder = `Item ${idx + 1} name (optional)`;
+      nameInput.value = item.name;
+      nameInput.setAttribute('aria-label', `Item ${idx + 1} name`);
+      nameInput.addEventListener('input', () => {
+        item.name = nameInput.value;
+        updateCalculation();
+      });
+
+      const moneyWrap = document.createElement('div');
+      moneyWrap.className = 'money-input';
+
+      const prefix = document.createElement('span');
+      prefix.className = 'currency-prefix';
+      prefix.textContent = 'LKR';
+
+      const amountInput = document.createElement('input');
+      amountInput.type = 'number';
+      amountInput.min = '0';
+      amountInput.step = 'any';
+      amountInput.placeholder = '0.00';
+      amountInput.inputMode = 'decimal';
+      amountInput.value = item.amount;
+      amountInput.setAttribute('aria-label', `${item.name || `Item ${idx + 1}`} cost in LKR`);
+      amountInput.addEventListener('input', () => {
+        item.amount = amountInput.value;
+        updateCalculation();
+      });
+
+      moneyWrap.append(prefix, amountInput);
+
+      const scopeToggle = document.createElement('div');
+      scopeToggle.className = 'scope-toggle';
+      scopeToggle.setAttribute('role', 'group');
+
+      ['unit', 'batch'].forEach((val) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `scope-btn${item.scope === val ? ' active' : ''}`;
+        btn.textContent = val === 'unit' ? 'Unit' : 'Total';
+        btn.addEventListener('click', () => {
+          item.scope = val;
+          syncScopeButtons(scopeToggle, val);
+          updateCalculation();
+        });
+        scopeToggle.appendChild(btn);
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'remove-btn';
+      removeBtn.title = 'Remove item';
+      removeBtn.setAttribute('aria-label', `Remove ${item.name || `Item ${idx + 1}`}`);
+      removeBtn.textContent = '×';
+      removeBtn.disabled = !canRemove;
+      removeBtn.style.visibility = canRemove ? 'visible' : 'hidden';
+      removeBtn.addEventListener('click', () => {
+        if (state.costItems.length <= 1) return;
+        state.costItems = state.costItems.filter((x) => x.id !== item.id);
+        renderCostItems();
+        updateCalculation();
+      });
+
+      row.append(nameInput, moneyWrap, scopeToggle, removeBtn);
+      els.costItemsList.appendChild(row);
+    });
+  }
+
   function populateFormFromState() {
     els.itemName.value = state.itemName;
     els.category.value = state.category;
     els.quantity.value = state.quantity;
-    els.itemCost.value = state.itemCost;
     els.packageCost.value = state.packageCost;
     els.deliveryCost.value = state.deliveryCost;
     els.profitValue.value = state.profitValue;
@@ -453,6 +565,7 @@
     });
 
     renderProfitModeUI();
+    renderCostItems();
     renderExpenses();
     updateCalculation();
   }
@@ -474,6 +587,9 @@
     );
     els.heroProfit.textContent = formatLKR(res.actualProfit);
     els.heroMargin.textContent = `${res.actualMarginPct.toFixed(1)}%`;
+
+    els.costItemsTotalRow.hidden = res.costItemDetails.length <= 1;
+    els.costItemsSubtotal.textContent = formatLKR(res.unitItemCost);
 
     els.outItemCost.textContent = formatLKR(res.unitItemCost);
     els.outPackageCost.textContent = formatLKR(res.unitPackageCost);
@@ -527,12 +643,20 @@
 
   function buildSummaryText() {
     const res = calculatePricing(state);
+    const activeCostItems = res.costItemDetails.filter((i) => i.unitAmount > 0);
+    const costLines = activeCostItems.length > 1
+      ? [
+          ...activeCostItems.map((i) => `- ${i.name}: ${formatLKR(i.unitAmount)}`),
+          `Item cost total: ${formatLKR(res.unitItemCost)}`
+        ]
+      : [`Item cost: ${formatLKR(res.unitItemCost)}`];
+
     const lines = [
       `Price Calculation - ${state.itemName.trim() || 'Untitled Item'}`,
       state.category.trim() ? `Category: ${state.category.trim()}` : null,
       res.qty > 1 ? `Quantity: ${res.qty} units` : null,
       '------------------------',
-      `Item cost: ${formatLKR(res.unitItemCost)}`,
+      ...costLines,
       `Package cost: ${formatLKR(res.unitPackageCost)}`,
       `Delivery charges: ${formatLKR(res.unitDeliveryCost)}`,
       ...res.expenseItems
@@ -682,9 +806,11 @@
       loadBtn.className = 'btn btn-primary';
       loadBtn.textContent = 'Load & Edit';
       loadBtn.addEventListener('click', () => {
+        const snap = JSON.parse(JSON.stringify(entry.snapshot));
         state = {
           ...defaultState(),
-          ...JSON.parse(JSON.stringify(entry.snapshot))
+          ...snap,
+          costItems: normalizeCostItems(snap)
         };
         populateFormFromState();
         switchView('calculator');
@@ -825,9 +951,13 @@
       updateCalculation();
     });
 
-    els.itemCost.addEventListener('input', () => {
-      state.itemCost = els.itemCost.value;
+    els.addCostItemBtn.addEventListener('click', () => {
+      const nextNum = state.costItems.length + 1;
+      state.costItems.push({ id: uid(), name: `Item ${nextNum}`, amount: '', scope: 'unit' });
+      renderCostItems();
       updateCalculation();
+      const nums = els.costItemsList.querySelectorAll('input[type="number"]');
+      if (nums.length) nums[nums.length - 1].focus();
     });
     els.packageCost.addEventListener('input', () => {
       state.packageCost = els.packageCost.value;
